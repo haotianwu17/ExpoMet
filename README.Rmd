@@ -6,17 +6,21 @@ output: github_document
 
 <!-- README.md is generated from README.Rmd. Please edit README.Rmd, not README.md. -->
 
-`ExpoMet` is an R package designed to make common exposomic and high-dimensional omic analyses accessible to epidemiologists.
+`ExpoMet` is a lightweight R package for exposome-wide and metabolome-wide association studies (ExWAS and MWAS). It provides a standardized workflow for quality control, preprocessing, exploratory analysis, association modeling, and interpretation of high-dimensional molecular data.
 
 The package provides tools for:
 
-- exploratory analysis and visualization of exposomic data;
-- handling values below the limit of detection;
-- transforming high-dimensional features;
-- exposure-wide association analyses;
-- Cox proportional hazards regression;
-- mixed-effects regression;
-- preparation of results for downstream pathway analysis.
+- reformatting mass-spectrometry feature tables and generating feature keys;
+- reviewing data quality and covariate-associated missingness;
+- calculating detection rates and filtering features;
+- replacing values below the limit of detection;
+- transforming and scaling features;
+- exploring outliers, principal components, covariate associations, and correlated feature groups;
+- fitting feature-wise generalized linear, mixed-effects, and Cox regression models;
+- conducting stratified and category-level association analyses;
+- examining association diagnostics and comparing model results;
+- combining results across independent cohorts using fixed-effect meta-analysis;
+- preparing results for downstream mummichog pathway analysis.
 
 ## Installation
 
@@ -62,23 +66,27 @@ Replace the version number and file path as appropriate.
 
 ## Main functions
 
-The current ExpoMet workflow includes the following functions:
-
 | Function | Purpose |
 |---|---|
-| `preview()` | Preview and summarize exposomic data before analysis |
-| `detection()` | Evaluate detection patterns of exposomic features |
-| `replace_below_lod()` | Replace measurements below the limit of detection |
-| `transform_features()` | Apply transformations to exposomic features |
-| `exp_eda()` | Perform exploratory data analysis of exposomic features |
-| `run_regression()` | Run exposure-wide regression analyses |
-| `run_cox()` | Run exposure-wide Cox proportional hazards models |
-| `run_mixed()` | Run exposure-wide mixed-effects models |
-| `format_mummichog_input()` | Format association results for downstream mummichog analysis |
+| `format_ms()` | Convert a mass-spectrometry feature table to sample-by-feature format and generate a feature annotation key |
+| `preview()` | Review data quality, including missingness and its associations with covariates |
+| `detection()` | Calculate detection rates and optionally remove features below a specified threshold |
+| `replace_below_lod()` | Replace non-detects and measurements below the limit of detection |
+| `transform_features()` | Transform and scale numeric features |
+| `exp_eda()` | Explore outliers, PCA, covariate-PC associations, and correlated feature groups |
+| `run_regression()` | Fit feature-wise generalized linear models, optionally stratified |
+| `run_cox()` | Fit feature-wise Cox proportional hazards models |
+| `run_mixed()` | Fit feature-wise linear or generalized linear mixed-effects models |
+| `run_category()` | Test feature categories summarized using PC1 or mean standardized scores |
+| `model_diagnostics()` | Generate Q-Q plots, assess statistical inflation, and compare association results |
+| `meta_analysis()` | Perform fixed-effect inverse-variance weighted meta-analysis |
+| `format_mummichog_input()` | Prepare association results and feature annotations for external mummichog analysis |
+
 
 Detailed documentation for each function is available in R using:
 
 ```{r help-functions, eval=FALSE}
+?format_ms
 ?preview
 ?detection
 ?replace_below_lod
@@ -87,111 +95,52 @@ Detailed documentation for each function is available in R using:
 ?run_regression
 ?run_cox
 ?run_mixed
+?run_category
+?model_diagnostics
+?meta_analysis
 ?format_mummichog_input
 ```
 
-## Example data
+## Worked example
 
-ExpoMet includes example datasets that can be used to learn the workflow.
+See the ExpoMet vignette for a complete worked example
+using untargeted metabolomics data. The tutorial covers data formatting,
+quality control, detection filtering, transformation, exploratory analysis,
+feature-wise and category-level regression, model diagnostics, and
+preparation for pathway analysis. Additional examples demonstrate
+survival analysis and meta-analysis.
 
-```{r example-data, eval=FALSE}
-library(ExpoMet)
-
-data(exposome_example)
-data(pheno_example)
-
-dim(exposome_example)
-head(pheno_example)
-```
-
-`exposome_example` contains participant IDs and simulated exposomic features.
-
-`pheno_example` contains participant-level phenotype and covariate information that can be linked to the exposomic data using `exp_id`.
-
-## Quick example: exposure-wide association analysis
-
-For a binary outcome, first ensure that the outcome is coded appropriately for binomial regression.
-
-```{r regression-example, eval=FALSE}
-library(ExpoMet)
-
-data(exposome_example)
-data(pheno_example)
-
-pheno_example$Disease_binary <- ifelse(
-  pheno_example$Disease == "Yes",
-  1,
-  0
-)
-
-fit <- run_regression(
-  Disease_binary ~ omic_features + age + sex,
-  pheno = pheno_example,
-  omic_features = exposome_example,
-  id_col = "exp_id",
-  family = "binomial"
-)
-
-head(fit$results)
-```
-
-In the model formula, `omic_features` acts as a placeholder. ExpoMet fits the specified model separately for each exposomic feature while retaining the other variables in the formula as covariates.
-
-Results can be accessed using:
-
-```{r regression-results, eval=FALSE}
-fit$results
-```
 
 ## Typical ExpoMet workflow
 
-A general analysis may proceed as follows:
-
-```{r workflow, eval=FALSE}
-library(ExpoMet)
-
-# 1. Load exposomic and phenotype data
-data(exposome_example)
-data(pheno_example)
-
-# 2. Inspect the exposomic dataset
-preview(exposome_example)
-
-# 3. Evaluate detection
-# See ?detection for available arguments
-
-# 4. Handle measurements below the limit of detection
-# See ?replace_below_lod
-
-# 5. Transform features if needed
-# See ?transform_features
-
-# 6. Explore distributions and data structure
-# See ?exp_eda
-
-# 7. Run association models
-# See ?run_regression, ?run_cox, and ?run_mixed
-
-# 8. Prepare results for pathway analysis if needed
-# See ?format_mummichog_input
-```
+1. **Format:** use `format_ms()` when raw data contain features in rows and
+   samples in columns; retain the generated feature annotation key.
+2. **Review quality:** use `preview()` to inspect data quality and, optionally,
+   covariate-associated missingness.
+3. **Filter:** use `detection()` to calculate detection rates and remove
+   features below a chosen threshold before replacing non-detects.
+4. **Preprocess:** use `replace_below_lod()` and `transform_features()` as
+   appropriate for the measurement platform and analysis.
+5. **Explore:** use `exp_eda()` to investigate outliers, principal components,
+   covariate associations, and correlated feature groups.
+6. **Model:** select `run_regression()`, `run_mixed()`, or `run_cox()` according
+   to the study design; use `run_category()` for grouped-feature analyses.
+7. **Evaluate:** use `model_diagnostics()` to examine association results and
+   compare alternative models.
+8. **Extend:** prepare inputs for external pathway analysis with
+   `format_mummichog_input()`, or combine independent cohort results using
+   `meta_analysis()`.
 
 The exact preprocessing steps required will depend on the study design, exposure platform, and scientific question.
 
-## Regression models
+## Association analysis and interpretation
 
 ### Generalized linear models
 
 Use `run_regression()` for exposure-wide generalized linear regression, including continuous, binary, and count outcomes as supported by the function.
 
-```{r glm-example, eval=FALSE}
-fit <- run_regression(
-  Disease_binary ~ omic_features + age + sex,
-  pheno = pheno_example,
-  omic_features = exposome_example,
-  id_col = "exp_id",
-  family = "binomial"
-)
+```{r glm-help, eval=FALSE}
+?run_regression
 ```
 
 ### Cox proportional hazards models
@@ -229,6 +178,25 @@ If needed:
 ```{r install-lme4, eval=FALSE}
 install.packages("lme4")
 ```
+
+### Category-level models
+
+Use `run_category()` to analyze groups of features, including correlation
+blocks identified by `exp_eda()`. Categories can be summarized using their
+first principal component (`summary_method = "pc1"`) or the mean of their
+standardized feature values (`summary_method = "zscore"`).
+
+### Diagnostics and model comparisons
+
+Use `model_diagnostics()` to examine Q-Q plots and statistical inflation,
+or compare effect estimates and p-values from two sets of association
+results.
+
+### Meta-analysis
+
+Use `meta_analysis()` to combine harmonized effect estimates and standard
+errors across independent cohorts using fixed-effect inverse-variance
+weighting. Its output includes pooled estimates and heterogeneity statistics.
 
 ## Reproducibility
 

@@ -10,16 +10,18 @@ run_regression(
   omic_features,
   id_col,
   family = "gaussian",
-  fdr.thres = 0.05,
+  fdr_thresh = 0.05,
   weights = NULL,
+  stratify = NULL,
   progress_bar = TRUE,
+  plot = TRUE,
   output_file = NULL
 )
 }
 \arguments{
 \item{formula}{A formula specifying the model. Variables from \code{pheno}
 are referenced directly by column name. The keyword \code{omic_features} is used
-as a placeholder for the exposure variables in \code{omic_features} data frame,
+as a placeholder for the feature variables in \code{omic_features} data frame,
 which are automatically looped over. Only the first predictor on the right-hand
 side is extracted as the coefficient of interest. Remaining predictors are
 treated as covariates to adjust for. A typical formula takes one of two forms:
@@ -28,17 +30,19 @@ treated as covariates to adjust for. A typical formula takes one of two forms:
 \item Omic features on left: \code{omic_features ~ predictor + covariates}
 }
 Interactions between omic_features and phenotype variables can be specified
-using \code{*} e.g. \code{outcome ~ omic_features * covariates}. When specifying an
-interaction, the main coefficient of interest should always be listed
-first in the formula (e.g. \code{outcome ~ omic_features * covariate}). Only the
-interaction term coefficient is returned in the results, not the main effect.}
+using \code{*} or \code{:} e.g. \code{outcome ~ omic_features * covariate}.
+When specifying an interaction, the main coefficient of interest should always
+be listed first in the formula. When the coefficient of interest is part of an
+interaction, only the interaction term coefficient(s) are returned in the
+results, not the main effect. If the coefficient of interest is a factor,
+one row is returned per non-reference level.}
 
 \item{pheno}{A data frame containing the outcome/predictor variable and
 covariates. Must contain the ID column specified in \code{id_col}.}
 
-\item{omic_features}{A data frame containing the exposure variables. Must
+\item{omic_features}{A data frame containing the feature variables. Must
 contain the ID column specified in \code{id_col}. Each column (excluding
-the ID column) is treated as a separate exposure variable.}
+the ID column) is treated as a separate feature variable.}
 
 \item{id_col}{A character string specifying the name of the ID column present
 in both \code{pheno} and \code{omic_features} used to match participants
@@ -50,15 +54,23 @@ Use \code{"gaussian"} for an identity link, \code{"binomial"} for
 a logit link, and \code{"poisson"} for a log link. Defaults to
 \code{"gaussian"}.}
 
-\item{fdr.thres}{A numeric value specifying the Benjamini-Hochberg False
+\item{fdr_thresh}{A numeric value specifying the Benjamini-Hochberg False
 Discovery Rate (FDR) significance threshold.
 Defaults to 0.05.}
 
-\item{weights}{An optional vector or character string specifying the
+\item{weights}{An optional character string specifying the
 regression weights. Defaults to NULL (no weights).}
+
+\item{stratify}{An optional character string specifying the name of a column
+in \code{pheno} to stratify models by. If the stratification variable is also
+used as a covariate in the formula, it should be removed to avoid colinearity
+within strata. Defaults to \code{NULL} (no stratification).}
 
 \item{progress_bar}{An optional logical indicating whether to display a progress
 bar during model fitting. Defaults to \code{TRUE}.}
+
+\item{plot}{A logical indicating whether to display the volcano plot after
+model fitting. Defaults to \code{TRUE}.}
 
 \item{output_file}{An optional character string specifying a file path to
 save the results table as a CSV file. Defaults to NULL (no file saved).}
@@ -68,25 +80,27 @@ A named list containing:
 \describe{
 \item{results}{A data frame with the following columns:
 \itemize{
-\item \code{variable} - Name of the exposure variable from the
+\item \code{variable} - Name of the feature variable from the
 \code{omic_features} data frame used in this regression model
 \item \code{term} - Name of main coefficient of interest extracted from
 the model
 \item \code{estimate} - Regression coefficient from the fitted model
-\item \code{std.error} - Standard error of the estimate
-\item \code{lcl} - Lower bound of confidence interval
-\item \code{ucl} - Upper bound of confidence interval
-\item \code{p.value} - Nominal p-value from the regression model
+\item \code{std_error} - Standard error of the estimate
+\item \code{lcl} - Lower bound of the 95\\% confidence interval
+\item \code{ucl} - Upper bound of the 95\\% confidence interval
+\item \code{p_value} - Nominal p-value from the regression model
 \item \code{fdr} - Benjamini-Hochberg FDR adjusted p-value
 \item \code{significant} - Logical indicating FDR significance
 }}
 \item{plot}{A volcano plot displaying -log10(nominal p-value) on the
 y-axis against the effect estimate on the x-axis, with a Bonferroni
-threshold line indicated by a dashed horizontal line}
+threshold line indicated by a dashed horizontal line. The Bonferroni
+threshold is 0.05 divided by the number of tests that were successfully
+fitted.}
 }
 }
 \description{
-\code{run_regression} runs regression models across all exposure variables in the
+\code{run_regression} runs regression models across all feature variables in the
 \code{omic_features} data frame. This function expects two dataframes; one
 data frame containing the omic features data, specifying an ID column and omic feature
 columns, and one phenotype data frame, containing the same ID column and
@@ -95,20 +109,31 @@ Benjamini-Hochberg False Discovery Rate (FDR) method to identify significant
 exposure-outcome associations.
 }
 \examples{
-\dontrun{
-# Displayed is an example of the function defined with an interaction term
 
-output2 <- run_regression(
-  outcome_case ~ omic_features * ndi + age,
-  pheno_df,
-  omic_features,
-  id_col = "exp_id",
-  family = "binomial",
-  output_file = "example_output/exwas_interaction_results.csv"
+data(feature_data_imputed)
+data(feature_metadata)
+
+# gaussian family, feature as outcome, categorical exposure as predictor
+results1 <- run_regression(
+  omic_features ~ TCE_Exp_Category + Age + factor(Sex),
+  feature_metadata,
+  feature_data_imputed,
+  id_col       = "sample_id",
+  progress_bar = FALSE
 )
-output2$results
-}
+head(results1$results, 5)
 
-
+# stratified by sex
+results2 <- run_regression(
+  TCE_Exp_Conc ~ omic_features + Age + BMI,
+  feature_metadata,
+  feature_data_imputed,
+  id_col       = "sample_id",
+  stratify     = "Sex",
+  progress_bar = FALSE, 
+  plot         = FALSE
+)
+head(results2[["Female"]]$results, 5)
+head(results2[["Male"]]$results, 5)
 
 }

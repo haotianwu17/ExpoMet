@@ -39,6 +39,35 @@
 #'
 #' @return Invisibly returns TRUE. Writes formatted Mummichog input files to disk.
 #'
+#' @examples
+#' # MWAS results (e.g. output of run_regression())
+#' mwas_results <- data.frame(
+#'   variable = c("F000001", "F000002", "F000003", "F000004"),
+#'   estimate = c(0.42, -0.15, 0.08, -0.61),
+#'   p_value  = c(0.001, 0.20, 0.65, 0.0004)
+#' )
+#'
+#' # feature annotation (e.g. feature_key from format_ms())
+#' feature_key <- data.frame(
+#'   feature_id = c("F000001", "F000002", "F000003", "F000004"),
+#'   mz         = c(132.0768, 166.0863, 204.0899, 118.0863),
+#'   time       = c(45.2, 88.7, 120.3, 61.9)
+#' )
+#'
+#' format_mummichog_input(
+#'   exposure           = "TCE_Exp_Conc",
+#'   input_df1          = mwas_results,
+#'   annotation_df_list = feature_key,
+#'   feature_col        = "feature_id",
+#'   mz_col             = "mz",
+#'   rt_col             = "time",
+#'   p_col              = "p_value",
+#'   output_dir         = tempdir()
+#' )
+#'
+#' # view the file that was written
+#' list.files(tempdir(), pattern = "TCE_Exp_Conc")
+#' 
 #' @export
 
 format_mummichog_input <- function(

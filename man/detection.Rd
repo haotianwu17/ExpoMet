@@ -6,7 +6,7 @@
 \usage{
 detection(
   data,
-  ID_col,
+  id_col,
   feature_cols = NULL,
   non_detect_values = NULL,
   lod_table = NULL,
@@ -18,12 +18,12 @@ detection(
 \item{data}{A data frame or matrix containing samples in rows and variables
 in columns. Matrix input is converted to a data frame.}
 
-\item{ID_col}{A single non-empty character string identifying the sample ID
+\item{id_col}{A single non-empty character string identifying the sample ID
 column. This argument must be provided explicitly.}
 
 \item{feature_cols}{An optional character vector containing the names of
-feature columns. When \code{NULL}, all columns except \code{ID_col} are treated as
-feature columns. If \code{ID_col} is included, it is removed with a warning.}
+feature columns. When \code{NULL}, all columns except \code{id_col} are treated as
+feature columns. If \code{id_col} is included, it is removed with a warning.}
 
 \item{non_detect_values}{Optional values that should be counted as
 non-detects, such as \code{0}, \code{"0.00"}, \code{"ND"}, or \code{"<LOD"}.
@@ -78,7 +78,8 @@ Actual \code{NA} values not included in \code{non_detect_values} are treated as
 ordinary missing observations and excluded from the detection-rate
 denominator.
 
-Negative feature measurements are converted to zero with a warning.
+Negative feature measurements are retained with a warning and compared
+against the LOD when available. With LOD = 0, negative values are non-detects.
 Negative LOD values are converted to zero with a warning.
 
 Duplicated input column names are reduced to their first occurrence.
@@ -94,13 +95,13 @@ example_data <- data.frame(
 
 detection(
   data = example_data,
-  ID_col = "sample_id",
+  id_col = "sample_id",
   non_detect_values = 0
 )
 
 detection(
   data = example_data,
-  ID_col = "sample_id",
+  id_col = "sample_id",
   non_detect_values = 0,
   drop = TRUE,
   threshold = 0.5

@@ -9,7 +9,12 @@ exp_eda(
   id_col,
   rho_thresh = 0.5,
   min_block_size = 5,
-  batch = NULL
+  batch = NULL,
+  pheno = NULL,
+  covariates = NULL,
+  n_pcs = 5,
+  p_thresh = 0.05,
+  run_correlation = TRUE
 )
 }
 \arguments{
@@ -31,16 +36,45 @@ threshold are discarded. Default is \code{5}.}
 will be displayed. The PCA scatterplot will be colored by batch, and ANOVA
 will be used to test for significant batch effects on PC1 and PC2. Default is
 \code{NULL} (no batch coloring or testing).}
+
+\item{pheno}{An optional dataframe containing covariate columns. Must be supplied
+if \code{covariates} is specified. Must contain the same participant IDs as
+\code{omic_features} via \code{id_col}. Defaults to \code{NULL}.}
+
+\item{covariates}{An optional character vector of covariate column names
+in \code{pheno} to evaluate. For each covariate, two analyses are performed:
+(1) association with the top principal components of the omic_features using
+either linear regression or ANOVA depending on the covariate type, with FDR
+correction applied, and (2) a covariate-wide association scan testing each
+covariate against all exposure features, reporting the number of FDR-significant
+hits. Results are summarized in a table. Defaults to \code{NULL}.}
+
+\item{n_pcs}{An integer between 1 and 5 specifying the number of top PCs to
+evaluate covariate associations against in the covariate exporation step.
+Defaults to \code{5}.}
+
+\item{p_thresh}{A numeric value between 0 and 1 specifying the unadjusted
+p-value threshold used to flag significant batch effects on PC1 and PC2 and
+significant covariate-PC associations. Default is \code{0.05}.}
+
+\item{run_correlation}{Logical indicating whether to compute pairwise
+Spearman correlations and detect correlation blocks. Defaults to
+\code{TRUE}. Set to \code{FALSE} to skip this step when working with
+large feature sets where computation time is a concern. When
+\code{FALSE}, the \code{correlation_blocks} and
+\code{correlation_summary} elements of the returned object will be
+empty.}
 }
 \value{
 A combination of printed summaries and plots, including:
 
 \describe{
-\item{Forest Plot Relative Intensity Summary}{Individual boxplots showing the
-distribution of relative intensities across samples for those with outliers, displayed from minimum
-intensity to maximum intensity. Outliers (values beyond 3 standard deviations
-from the mean) are shown in unfilled black circles. All other values are
-reflected only in the box and whiskers, not as individual points.}
+\item{sample_severity}{A data frame of samples with at least one
+cross-sample outlier feature (> 3 SD from the feature mean across
+all samples), ordered by number of outlier features. Columns include
+\code{sample} (sample identifier), \code{n_outliers} (number of
+features flagged as outliers), and \code{max_abs_z} (maximum absolute
+z-score across all features for that sample).}
 \item{PCA Variance Table}{A printed table showing the proportion of
 variance and cumulative variance explained by the top 5 principal
 components, computed on complete cases across non-zero-variance
@@ -60,37 +94,50 @@ explained by each of the first 15 principal components, if applicable.}
 \item{PCA Scatterplot}{A scatterplot of the first two principal
 components, with axis labels showing the percent variance each
 explains. If a batch vector is provided, the scatterplot is colored by batch.}
-\item{Correlation Blocks Table}{A printed table of the top correlated features, calculated using Spearman rank correlation,
-identified through hierarchical clustering. The first five blocks
-are shown in the console and the full table is available in the returned object.}
+\item{Covariate-PC Association Heatmap}{A heatmap evaluating each
+supplied covariate's relationship with the top PCS and the PC's with p-values
+below the supplied \code{p_thresh} are shaded in the color blue.
+
+Note that this covariate association summary is exploratory by nature and an
+association with the omic profile does not by itself establish that a variable is
+a confounder or should be included in an outcome model.
+}
+\item{Correlation Blocks Table}{A printed table of the top correlated features,
+calculated using Spearman rank correlation, identified through hierarchical
+clustering. The first five blocks are shown in the console and the full
+table is available in the returned object.}
 
 }
 }
 \description{
 \code{exp_eda} is designed to provide a summary of common exploratory data
 analysis steps for exposome-wide or metabolomic-wide association studies. This function identifies
-and visualizes the distribution of outliers in feature intensities across samples, performs
+outliers in sample intensities for each feature, performs
 Principal Component analysis across the omic features, optionally displays visual
 differences by batch and tests their differences using ANOVA, and identifies correlated
-features.
+features. If \code{pheno} and \code{covariates} are supplied, the function tests
+for associations between the covariates and the top principal components of
+the omic features using either linear regression or ANOVA depending on the
+covariate type, and displays the results as a heatmap.
 }
 \examples{
-set.seed(1)
+data(feature_data_imputed)
+data(feature_metadata)
 
-omic_features <- data.frame(
-  exp_id = 1:20,
-  A = rnorm(20),
-  B = rnorm(20),
-  C = rnorm(20)
-)
+# basic example with batch
+exp_eda(feature_data_imputed,
+        id_col         = "sample_id",
+        rho_thresh     = 0.5,
+        min_block_size = 3,
+        batch          = feature_metadata$Batch)
+        
+# example with covariate exploration
+exp_eda(feature_data_imputed,
+        id_col     = "sample_id",
+        pheno      = feature_metadata,
+        covariates = c("Age", "BMI", "Sex"),
+        n_pcs      = 3,
+        run_correlation = FALSE)
 
-batch <- rep(c("Batch1", "Batch2"), each = 10)
-
-exp_eda(omic_features,
-        id_col         = "exp_id",
-        rho_thresh      = 0.5,
-        min_block_size = 6,
-        batch          = batch
-        )
 
 }

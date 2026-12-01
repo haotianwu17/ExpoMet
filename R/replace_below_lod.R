@@ -11,7 +11,7 @@
 #' @param df A data frame containing exposure/chemical columns.
 #' @param lod_table Optional data frame with columns `feature` and `lod`.
 #' @param replacement_method Replacement method:
-#' \itemize{
+#' \describe{
 #'   \item{"lod_sqrt2"}{LOD / sqrt(2) (Default)}
 #'   \item{"lod"}{LOD}
 #'   \item{"zero"}{0}
@@ -27,7 +27,35 @@
 #'
 #' @return A data frame with transformed values.
 #'
+#' @examples
+#' # example data: NA = non-detect
+#' example <- data.frame(
+#'   sample_id = paste0("S", 1:5),
+#'   chem_A    = c(2.5, NA, 4.1, 0.8, 3.3),
+#'   chem_B    = c(NA, 1.2, 1.9, NA, 2.7)
+#' )
+#'
+#' # LOD for each feature
+#' lods <- data.frame(
+#'   feature = c("chem_A", "chem_B"),
+#'   lod     = c(1.0, 1.5)
+#' )
+#' # default: replace non-detects and values below LOD with LOD / sqrt(2)
+#' replace_below_lod(example,
+#'                   lod_table       = lods,
+#'                   id_col          = "sample_id",
+#'                   nondetect_codes = NA)
+#'
+#' # replace with a user-supplied value instead
+#' replace_below_lod(example,
+#'                   lod_table          = lods,
+#'                   replacement_method = "user",
+#'                   user_value         = 0.1,
+#'                   id_col             = "sample_id",
+#'                   nondetect_codes    = NA)
+#'
 #' @export
+
 replace_below_lod <- function(
     df,
     lod_table = NULL,

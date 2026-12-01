@@ -10,51 +10,64 @@ run_cox(
   omic_features,
   id_col,
   ties = "efron",
-  fdr.thres = 0.05,
+  fdr_thresh = 0.05,
   weights = NULL,
+  stratify = NULL,
   progress_bar = TRUE,
+  plot = TRUE,
   output_file = NULL
 )
 }
 \arguments{
 \item{formula}{A two-sided formula specifying the full model, including the
 survival outcome on the left-hand side using \code{Surv()}, e.g.
-\code{Surv(time_to_event, event) ~ omic_features + age}. Variables from \code{pheno}
-are referenced directly by column name. The keyword \code{omic_features} is used as
-a placeholder for the exposure variables in the \code{omic_features} data frame,
-which are automatically looped over. Only the first predictor on the right-hand
-side is extracted as the coefficient of interest. Interactions between omic features and phenotype
-variables can be specified using \code{*} e.g. \code{Surv(time, event) ~ omic_features * covariate}.
-When specifying an interaction, the main exposure of interest should always
-be listed first. Only the interaction term coefficient is returned in the
-results, not the main effect.}
+\code{Surv(time_to_event, event) ~ omic_features + age}. Variables from
+\code{pheno} are referenced directly by column name. The keyword
+\code{omic_features} is used as a placeholder for the feature variables in
+the \code{omic_features} data frame, which are automatically looped over,
+and must appear on the right-hand side. Interactions between omic features
+and phenotype variables can be specified using \code{*} or \code{:}, e.g.
+\code{Surv(time, event) ~ omic_features * covariate}. When the feature is
+part of an interaction, only the interaction term coefficient(s) are
+returned in the results, not the main effect. \code{cluster()} (robust
+standard errors) and \code{strata()} (separate baseline hazards) terms can
+be included in the formula.}
 
 \item{pheno}{A data frame containing the time-to-event column, event
-indicator column, covariates, and optionally a \code{batch} column for
-clustering. Must contain the ID column specified in \code{id_col}.}
+indicator column, covariates, and optionally a column for clustering.
+Must contain the ID column specified in \code{id_col}.}
 
-\item{omic_features}{A data frame containing the exposure variables. Must
+\item{omic_features}{A data frame containing the feature variables. Must
 contain the ID column specified in \code{id_col}. Each column (excluding
-the ID column) is treated as a separate exposure variable.}
+the ID column) is treated as a separate feature variable.}
 
 \item{id_col}{A character string specifying the name of the ID column
-present in both \code{pheno} and \code{omic_features} used to match participants
-across the two data frames.}
+present in both \code{pheno} and \code{omic_features} used to match
+participants across the two data frames.}
 
 \item{ties}{An optional character string specifying how to handle tied event
 times. One of \code{"efron"} (default and recommended), \code{"breslow"},
 or \code{"exact"}. See \code{?survival::coxph} for details. The exact method
 is computationally expensive and not recommended for large datasets.}
 
-\item{fdr.thres}{A numeric value specifying the Benjamini-Hochberg False
-Discovery Rate (FDR) significance threshold.
-Defaults to 0.05.}
+\item{fdr_thresh}{A numeric value specifying the Benjamini-Hochberg False
+Discovery Rate (FDR) significance threshold. Defaults to 0.05.}
 
-\item{weights}{An optional vector or character string specifying the
-regression weights. Defaults to NULL (no weights).}
+\item{weights}{An optional character string specifying the name of a column
+in \code{pheno} containing regression weights. Defaults to NULL (no weights).}
 
-\item{progress_bar}{An optional logical indicating whether to display a progress
-bar during model fitting. Defaults to \code{TRUE}.}
+\item{stratify}{An optional character string specifying the name of a column
+in \code{pheno} to stratify models by. Models are fit separately within each
+level. If the stratification variable is also used as a covariate in the
+formula, it should be removed to avoid collinearity within strata. To
+instead allow separate baseline hazards within a single model, use
+\code{strata()} in the formula. Defaults to \code{NULL} (no stratification).}
+
+\item{progress_bar}{An optional logical indicating whether to display a
+progress bar during model fitting. Defaults to \code{TRUE}.}
+
+\item{plot}{A logical indicating whether to display the volcano plot after
+model fitting. Defaults to \code{TRUE}.}
 
 \item{output_file}{An optional character string specifying a file path to
 save the results table as a CSV file. Defaults to NULL (no file saved).}
@@ -64,59 +77,65 @@ A named list containing:
 \describe{
 \item{results}{A data frame with the following columns:
 \itemize{
-\item \code{variable} - Name of the exposure variable from the
+\item \code{variable} - Name of the feature variable from the
 \code{omic_features} data frame used in this model
 \item \code{term} - Name of main coefficient of interest extracted from
 the model
 \item \code{estimate} - Log hazard ratio (coefficient) from the fitted model
 \item \code{hazard_ratio} - Exponentiated estimate (hazard ratio)
-\item \code{std.error} - Standard error of the estimate
-\item \code{lcl} - Lower bound of confidence interval (log scale)
-\item \code{ucl} - Upper bound of confidence interval (log scale)
-\item \code{p.value} - Nominal p-value from the model
+\item \code{std_error} - Standard error of the estimate (robust
+standard error when \code{cluster()} is used)
+\item \code{lcl} - Lower bound of the 95\\% confidence interval (log scale)
+\item \code{ucl} - Upper bound of the 95\\% confidence interval (log scale)
+\item \code{p_value} - Nominal p-value from the model
 \item \code{fdr} - Benjamini-Hochberg FDR adjusted p-value
 \item \code{significant} - Logical indicating FDR significance
 }}
 \item{plot}{A volcano plot displaying -log10(nominal p-value) on the
 y-axis against the log hazard ratio on the x-axis, with a Bonferroni
-threshold line indicated by a dashed horizontal line}
+threshold line indicated by a dashed horizontal line. The Bonferroni
+threshold is 0.05 divided by the number of tests that were successfully
+fitted.}
 }
+Features whose models raise a warning (e.g. non-convergence, which can
+indicate an infinite coefficient) are kept in the results but reported in
+a message so they can be inspected.
 }
 \description{
 \code{run_cox} runs Cox proportional hazard regression models across all
-exposure variables in the \code{omic_features} data frame. Models are fit using \code{survival::coxph}.
-This function expects two dataframes: one data frame containing the omic features
-data, specifying an ID column and omic columns, and one phenotype data
-frame, containing the same ID column, a time-to-event column, an event
-indicator column, and any covariates. Multiple testing correction is applied
-using the Benjamini-Hochberg False Discovery Rate (FDR) method to identify
-significant exposure-outcome associations.
+feature variables in the \code{omic_features} data frame. Models are fit
+using \code{survival::coxph}. This function expects two dataframes: one data
+frame containing the omic features data, specifying an ID column and omic
+columns, and one phenotype data frame, containing the same ID column, a
+time-to-event column, an event indicator column, and any covariates.
+Multiple testing correction is applied using the Benjamini-Hochberg False
+Discovery Rate (FDR) method to identify significant exposure-outcome
+associations.
 }
 \examples{
-\dontrun{
-# Example without batch
+data(transform_example)
+data(cox_pheno_example)
 
-output_cox1 <- run_cox(
-  Surv(time_to_event, event) ~ omic_features * ndi + age,
-  pheno_df,
-  omic_features,
-  id_col      = "exp_id",
-  output_file = "example_output/exwas_cox_results.csv"
+\donttest{
+# basic Cox model
+results_cox <- run_cox(
+  Surv(time_to_event, event) ~ omic_features + Age + BMI,
+  cox_pheno_example,
+  transform_example,
+  id_col       = "sample_id",
+  progress_bar = FALSE
 )
-output_cox1$results
+head(results_cox$results, 5)
 
-# Example with batch
-
-output_cox2 <- run_cox(
-  Surv(time_to_event, event) ~ omic_features * ndi + age + cluster(batch),
-  pheno_df,
-  omic_features,
-  id_col      = "exp_id",
-  output_file = "example_output/exwas_cox_results.csv"
+# separate hazards for each sex
+results_cox_strata <- run_cox(
+  Surv(time_to_event, event) ~ omic_features + Age + BMI + strata(Sex),
+  cox_pheno_example,
+  transform_example,
+  id_col       = "sample_id",
+  progress_bar = FALSE
 )
-
+head(results_cox_strata$results, 5)
 }
-
-
 
 }

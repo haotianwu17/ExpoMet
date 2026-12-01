@@ -8,7 +8,8 @@ transform_features(
   data,
   id_col,
   feature_cols = NULL,
-  method = c("log2", "zscore", "pareto", "boxcox")
+  transform = "none",
+  scale = "none"
 )
 }
 \arguments{
@@ -25,42 +26,75 @@ it is removed with a warning. If the input data contain covariate columns,
 users should explicitly provide \code{feature_cols} to avoid transforming
 non-feature variables.}
 
-\item{method}{A character string specifying the transformation method.
-Options are:
+\item{transform}{A character string specifying the transformation to apply.
+Available options are:
 \itemize{
-\item \code{"log2"}: log2 transformation.
+\item \code{"none"}: no transformation.
+\item \code{"log"} or \code{"ln"}: natural-log transformation.
+\item \code{"log2"}: base-2 logarithmic transformation.
+\item \code{"log10"}: base-10 logarithmic transformation.
+\item \code{"boxcox"}: Box-Cox transformation.
+}}
+
+\item{scale}{A character string specifying the scaling method to apply.
+Available options are:
+\itemize{
+\item \code{"none"}: no scaling.
 \item \code{"zscore"}: z-score scaling.
 \item \code{"pareto"}: Pareto scaling.
-\item \code{"boxcox"}: Box-Cox transformation.
 }}
 }
 \value{
-A data frame with the selected feature columns transformed using
-the specified method. The sample ID column and other non-feature columns
-are preserved unchanged.
+A data frame with the selected feature columns transformed and/or
+scaled using the selected options. The sample ID column and other
+non-feature columns are preserved unchanged.
 }
 \description{
-Applies a selected transformation method to user-specified feature columns
-while preserving the sample ID column and other non-feature columns.
+Applies a selected transformation and/or scaling method to user-specified
+feature columns while preserving the sample ID column and other
+non-feature columns.
 }
 \details{
 This function is intended to be used after detection and replacement steps,
 and before downstream statistical analysis. It does not perform non-detect
 detection, non-detect replacement, imputation, or outlier correction.
 
+Transformation and scaling are specified separately so that users may
+apply either step alone or both steps in sequence.
+
+When both a transformation and a scaling method are specified, the
+transformation is always applied first and the scaling method is applied
+second.
+
+For example, using \code{transform = "log2"} and
+\code{scale = "zscore"} first applies the log2 transformation and then
+performs z-score scaling on the transformed values.
+
 Let \eqn{x_{ij}} denote the value of feature \eqn{j} for sample \eqn{i},
 where \eqn{i = 1, \ldots, n} and \eqn{j = 1, \ldots, p}.
 
-For log2 transformation, each selected feature value is transformed as:
+For the natural-log transformation:
+
+\deqn{
+x^{*}_{ij} = \log(x_{ij})
+}
+
+For log2 transformation:
 
 \deqn{
 x^{*}_{ij} = \log_2(x_{ij})
 }
 
-This transformation requires \eqn{x_{ij} > 0}. If any selected feature
+For log10 transformation:
+
+\deqn{
+x^{*}_{ij} = \log_{10}(x_{ij})
+}
+
+All log transformations require \eqn{x_{ij} > 0}. If any selected feature
 column contains values less than or equal to zero, the function stops and
 reports all problematic feature columns. Users should run the upstream
-detection and replacement functions before applying log2 transformation.
+detection and replacement functions before applying a log transformation.
 
 For z-score scaling, each selected feature is centered by its sample mean
 and scaled by its sample standard deviation:
@@ -116,7 +150,7 @@ reports all problematic feature columns. The parameter \eqn{\lambda_j} is
 estimated separately for each feature by maximizing the Box-Cox
 log-likelihood over the interval \eqn{[-2, 2]}.
 
-Columns with zero or missing standard deviation are not transformed by
+Columns with zero or missing standard deviation are not scaled by
 z-score or Pareto scaling.
 }
 \examples{
@@ -127,32 +161,31 @@ example_data <- data.frame(
   age = c(30, 35, 40, 45)
 )
 
+# Log2 transformation only
 transform_features(
   data = example_data,
   id_col = "sample_id",
   feature_cols = c("feature_1", "feature_2"),
-  method = "log2"
+  transform = "log2",
+  scale = "none"
 )
 
+# Z-score scaling only
 transform_features(
   data = example_data,
   id_col = "sample_id",
   feature_cols = c("feature_1", "feature_2"),
-  method = "zscore"
+  transform = "none",
+  scale = "zscore"
 )
 
+# Log2 transformation followed by z-score scaling
 transform_features(
   data = example_data,
   id_col = "sample_id",
   feature_cols = c("feature_1", "feature_2"),
-  method = "pareto"
-)
-
-transform_features(
-  data = example_data,
-  id_col = "sample_id",
-  feature_cols = c("feature_1", "feature_2"),
-  method = "boxcox"
+  transform = "log2",
+  scale = "zscore"
 )
 
 }

@@ -1,10 +1,10 @@
 Package: ExpoMet
 Title: ExpoMet
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: c(
-    person("Gabriela L.", "Jackson", role = "aut"),
-    person("Haotian", "Wu", email = "hw2694@cumc.columbia.edu", role = c("aut", "cre")),
     person("Maya R.", "Arnott", role = "aut"),
+    person("Haotian", "Wu", email = "hw2694@cumc.columbia.edu", role = c("aut", "cre")),
+    person("Gabriela L.", "Jackson", role = "aut"),
     person("Wending", "Li", role = "aut"),
     person("Yue", "Zhao", role = "aut"),
     person("Zhengfei", "Bian", role = "aut")
@@ -13,14 +13,20 @@ Description: ExpoMet is a lightweight R package that provides a standardized, en
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 8.0.0
-Suggests: 
-    testthat (>= 3.0.0)
-Depends: 
-    R (>= 3.5)
+Suggests: lme4 (>= 2.0), reformulas, survival (>= 3.0), testthat (>=
+        3.0.0)
+Depends: R (>= 3.5)
 LazyData: true
 LazyDataCompression: xz
+Config/Needs/website: rmarkdown
 Config/testthat/edition: 3
-Imports: 
-    lme4,
-    survival
+Config/roxygen2/version: 8.1.1
+NeedsCompilation: no
+Packaged: 2026-11-23 16:20:51 UTC; mayaarnott
+Author: Maya R. Arnott [aut],
+  Haotian Wu [aut, cre],
+  Gabriela L. Jackson [aut],
+  Wending Li [aut],
+  Yue Zhao [aut],
+  Zhengfei Bian [aut]
+Maintainer: Haotian Wu <hw2694@cumc.columbia.edu>

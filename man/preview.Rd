@@ -4,13 +4,20 @@
 \alias{preview}
 \title{Preview of Data}
 \usage{
-preview(omic_features, id_col)
+preview(omic_features, id_col, pheno = NULL, covariates = NULL)
 }
 \arguments{
 \item{omic_features}{A dataframe with an id column and exposure columns.}
 
 \item{id_col}{A character string specifying the name of the id column
 in \code{omic_features}.}
+
+\item{pheno}{An optional dataframe containing covariate columns to check for
+any covariate imblaances. Must be supplied if \code{covariates} is specified.}
+
+\item{covariates}{An optional character vector specifying the names of the covariates
+in \code{pheno} to check for any covariate imbalances. Defaults to \code{NULL}
+(no covariate check performed).}
 }
 \value{
 A printed summary containing:
@@ -21,6 +28,12 @@ A printed summary containing:
 and the percentage of columns in the dataset with non-numeric values.}
 \item{Missing data}{the exposure columns and rows that contain missing values (\code{NA}
 or \code{NaN}) and the percentage of missing values per column or row.}
+\item{Covariate-Missingness Association}{For each exposure feature with
+more than 5\% of missing values, this tests whether each supplied covariate
+significantly predicts missingness using logistic regression. A
+significant association (FDR < 0.05) indicates that missingness is
+not completely at random (MCAR) and may bias downstream analyses.
+Only evaluated when \code{covariates} and \code{pheno} are supplied.}
 \item{Zeroes Present}{the exposure columns containing zeroes and the percentage
 of zeroes per column.}
 \item{Zero variance}{the exposure columns with zero variance across all samples.}
@@ -28,6 +41,7 @@ of zeroes per column.}
 a normal distribution, evaluated using the D'Agostino-Pearson test.}
 \item{Minimum Inflation}{the exposure columns that have an overrepresented minimum value
 of more than five times what is expected by chance.}
+
 }
 }
 \description{
@@ -36,14 +50,26 @@ affect model fitting and is designed to be used prior to any subsequent
 function in the ExpoMet package. This function checks and identifies
 duplicate IDs, non-numeric columns, data missingness, negative numbers, exposures with zeroes,
 exposures with zero variance, exposures with significantly skewed data, using
-the  D'Agostino-Pearson test (FDR < 0.05), and whether the minimum value in the dataset is
-overrepresented by more than five times what would be expected by chance.
-The first 5 features are returned for each check, with the option to view the
-entire dataset.
+the  D'Agostino-Pearson test (FDR < 0.05), whether the minimum value in the dataset is
+overrepresented by more than five times what would be expected by chance, and
+whether missingness is random or systematically related to participant
+characteristics.The first 5 features are returned for each check, with the
+option to view the entire dataset.
 }
 \examples{
-\dontrun{
-preview(omic_features, id_col = "exp_id")
-}
+
+data(feature_data_imputed) 
+data(feature_metadata)
+
+# basic example
+preview(feature_data_imputed, id_col = "sample_id")
+
+# example with covariate checks
+preview(feature_data_imputed,
+        id_col     = "sample_id",
+        pheno      = feature_metadata,
+        covariates = c("Age", "BMI", "Sex"))
+
+
 
 }

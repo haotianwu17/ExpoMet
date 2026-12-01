@@ -42,7 +42,7 @@ Releases page and installed locally.
 
 ``` r
 install.packages(
-  "ExpoMet_0.1.0.tar.gz",
+  "ExpoMet_0.2.0.tar.gz",
   repos = NULL,
   type = "source"
 )
@@ -52,7 +52,7 @@ For example, on Windows:
 
 ``` r
 install.packages(
-  "C:/Users/YourName/Downloads/ExpoMet_0.1.0.tar.gz",
+  "C:/Users/YourName/Downloads/ExpoMet_0.2.0.tar.gz",
   repos = NULL,
   type = "source"
 )
